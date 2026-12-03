@@ -1,0 +1,52 @@
+{
+  "worktree-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/worktree-guard.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "session-context": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/session-context.ps1",
+        "timeout": 10
+      }
+    ]
+  },
+  "dart-post-edit": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dart-post-edit.ps1",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "stop-verify-gate": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/stop-verify-gate.ps1",
+        "timeout": 10
+      }
+    ]
+  }
+}

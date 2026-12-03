@@ -1,31 +1,64 @@
-# Dependencies
-node_modules/
-
-# 일회성 작업 폴더 (Firestore 초기 데이터 주입 스크립트 등)
-scratch/
-
-# Lock/log files
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Miscellaneous
+*.class
 *.log
+*.pyc
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
 
 # Environment / secrets
 .env
 .env.*
 *.local
+scratch/
 
-# Editor / IDE
-.vscode/
+# IntelliJ / Android Studio / VS Code
+*.iml
+*.ipr
+*.iws
 .idea/
-*.swp
+.vscode/
 
-# OS
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Build output / cache
-dist/
+# Flutter / Dart / Pub
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
 build/
-.cache/
+coverage/
+doc/api/
+
+# Android
+android/**/gradle-wrapper.jar
+android/.gradle
+android/captures/
+android/gradlew
+android/gradlew.bat
+android/local.properties
+android/**/GeneratedPluginRegistrant.java
+android/key.properties
+*.jks
+*.keystore
+
+# iOS / macOS
+ios/Flutter/.last_build_id
+ios/Flutter/ephemeral/
+ios/Pods/
+ios/.symlinks/
+macos/Flutter/ephemeral/
+macos/Pods/
+
+# Web
+web/flutter_bootstrap.js
+
+# Local hook runtime state
+.agents/.state/

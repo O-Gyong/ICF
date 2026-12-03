@@ -1,0 +1,28 @@
+name: 버그 리포트
+description: Flutter Web 또는 Android 앱에서 발견된 오류를 기록합니다.
+title: "[Bug] "
+labels: ["flutter", "qa"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 발생 플랫폼
+      options:
+        - Web (Chrome/Edge)
+        - Android
+        - Web + Android 공통
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 증상 및 재현 방법
+      description: 어떤 화면에서 어떤 동작을 했을 때 문제가 발생했는지 적어주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작
+    validations:
+      required: true

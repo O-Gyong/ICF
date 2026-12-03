@@ -9,6 +9,10 @@
   - 모든 Flutter 개발은 `c:\AI Project\ICF-flutter` 워크트리에서 진행합니다.
   - 기능 개발 시 `flutter` 브랜치에서 `feat/issue-<번호>-<짧은이름>` 형태로 분기하여 작업하고, 완료 시 `flutter` 브랜치로 PR을 생성합니다.
   - `main` 브랜치에 직접 커밋하거나 `git push --force`를 실행하지 마세요.
+- **커밋 승인 대기 규칙 (절대 준수)**:
+  - 코드/문서 수정과 검증(`flutter analyze`, `flutter test`, 빌드 확인)을 마친 뒤 **직접 `git commit`이나 `git push`를 바로 실행하지 마세요.**
+  - 반드시 변경 요약과 **추천 커밋 문구**를 사용자에게 먼저 제시하고, 사용자의 확인 또는 커밋 지시가 있을 때까지 기다리세요.
+  - 추천 커밋 문구 형식: `<type>: [<scope>] <요약>` (이슈 작업 시 끝에 `(#번호)` 추가 — 예: `chore: [harness] 자동 커밋 금지 및 커밋 문구 추천 대기 규칙 추가`, `feat: [schedule] 대회 일정 필터 및 CRUD 모달 구현 (#7)`)
 
 ## 2. 플랫폼 호환성 (Web + Android 동시 지원)
 

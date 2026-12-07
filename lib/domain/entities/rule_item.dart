@@ -1,10 +1,8 @@
-/// Firestore `icf-data/rules` 항목 모델.
-class RuleItem {
-  const RuleItem({
-    required this.id,
-    required this.title,
-    this.desc = '',
-  });
+import 'package:equatable/equatable.dart';
+
+/// Firestore `icf-data/rules` 도메인 엔티티.
+class RuleItem extends Equatable {
+  const RuleItem({required this.id, required this.title, this.desc = ''});
 
   final String id;
   final String title;
@@ -19,11 +17,7 @@ class RuleItem {
   }
 
   Map<String, dynamic> toFirestoreJson() {
-    return <String, dynamic>{
-      'id': id,
-      'title': title,
-      'desc': desc,
-    };
+    return <String, dynamic>{'id': id, 'title': title, 'desc': desc};
   }
 
   RuleItem copyWith({String? id, String? title, String? desc}) {
@@ -33,4 +27,7 @@ class RuleItem {
       desc: desc ?? this.desc,
     );
   }
+
+  @override
+  List<Object?> get props => [id, title, desc];
 }

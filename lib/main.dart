@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icf_app/core/layout/nav_tab.dart';
 import 'package:icf_app/core/layout/responsive_shell.dart';
 import 'package:icf_app/core/theme/app_colors.dart';
@@ -8,10 +9,10 @@ import 'package:icf_app/core/theme/app_theme.dart';
 import 'package:icf_app/core/theme/theme_controller.dart';
 import 'package:icf_app/core/widgets/icf_badge.dart';
 import 'package:icf_app/core/widgets/icf_card.dart';
+import 'package:icf_app/data/data.dart';
+import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
 import 'package:icf_app/firebase_options.dart';
-import 'package:icf_app/models/models.dart';
-import 'package:icf_app/services/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
@@ -30,18 +31,33 @@ Future<void> main() async {
     debugPrint('Firebase 초기화 실패 — 로컬 캐시 모드로 동작합니다: $e');
   }
 
-  final dataStore = IcfDataStore(remoteDataSource: remoteDataSource);
-  await dataStore.loadCache();
-  unawaited(dataStore.initialize());
+  final repository = IcfRepositoryImpl(remoteDataSource: remoteDataSource);
+  await repository.loadCache();
+  unawaited(repository.initialize());
 
-  runApp(IcfApp(themeController: themeController, dataStore: dataStore));
+  final mediaStorageRepository = FirebaseMediaStorageRepository();
+
+  runApp(
+    IcfApp(
+      themeController: themeController,
+      repository: repository,
+      mediaStorageRepository: mediaStorageRepository,
+    ),
+  );
 }
 
 class IcfApp extends StatefulWidget {
-  const IcfApp({super.key, this.themeController, this.dataStore, this.today});
+  const IcfApp({
+    super.key,
+    this.themeController,
+    this.repository,
+    this.mediaStorageRepository,
+    this.today,
+  });
 
   final ThemeController? themeController;
-  final IcfDataStore? dataStore;
+  final IcfRepository? repository;
+  final MediaStorageRepository? mediaStorageRepository;
   final DateTime? today;
 
   @override
@@ -51,8 +67,10 @@ class IcfApp extends StatefulWidget {
 class _IcfAppState extends State<IcfApp> {
   late final ThemeController _themeController;
   late final bool _ownsThemeController;
-  late final IcfDataStore _dataStore;
-  late final bool _ownsDataStore;
+  late final IcfRepository _repository;
+  late final bool _ownsRepository;
+  late final MediaStorageRepository _mediaStorageRepository;
+
   IcfTab _currentTab = IcfTab.dashboard;
   String? _selectedTacticId;
 
@@ -61,8 +79,10 @@ class _IcfAppState extends State<IcfApp> {
     super.initState();
     _ownsThemeController = widget.themeController == null;
     _themeController = widget.themeController ?? ThemeController();
-    _ownsDataStore = widget.dataStore == null;
-    _dataStore = widget.dataStore ?? IcfDataStore();
+    _ownsRepository = widget.repository == null;
+    _repository = widget.repository ?? IcfRepositoryImpl();
+    _mediaStorageRepository =
+        widget.mediaStorageRepository ?? FirebaseMediaStorageRepository();
   }
 
   @override
@@ -70,8 +90,8 @@ class _IcfAppState extends State<IcfApp> {
     if (_ownsThemeController) {
       _themeController.dispose();
     }
-    if (_ownsDataStore) {
-      _dataStore.dispose();
+    if (_ownsRepository) {
+      unawaited(_repository.dispose());
     }
     super.dispose();
   }
@@ -95,32 +115,39 @@ class _IcfAppState extends State<IcfApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_themeController, _dataStore]),
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'ICF 대회준비',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: _themeController.themeMode,
-          home: ResponsiveShell(
-            currentTab: _currentTab,
-            onTabSelected: _selectTab,
-            isDark: _themeController.isDark,
-            onToggleTheme: _themeController.toggle,
-            today: widget.today,
-            child: _buildActiveTab(),
-          ),
-        );
-      },
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<IcfRepository>.value(value: _repository),
+        RepositoryProvider<MediaStorageRepository>.value(
+          value: _mediaStorageRepository,
+        ),
+      ],
+      child: ListenableBuilder(
+        listenable: _themeController,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'ICF 대회준비',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: _themeController.themeMode,
+            home: ResponsiveShell(
+              currentTab: _currentTab,
+              onTabSelected: _selectTab,
+              isDark: _themeController.isDark,
+              onToggleTheme: _themeController.toggle,
+              today: widget.today,
+              child: _buildActiveTab(),
+            ),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildActiveTab() {
     if (_currentTab == IcfTab.dashboard) {
-      return DashboardTab(
-        dataStore: _dataStore,
+      return DashboardPage(
         onSelectTab: _selectTab,
         onOpenTactic: _openTactic,
         now: widget.today,
@@ -129,7 +156,7 @@ class _IcfAppState extends State<IcfApp> {
 
     TacticItem? selectedTactic;
     if (_currentTab == IcfTab.tactics && _selectedTacticId != null) {
-      for (final t in _dataStore.tactics) {
+      for (final t in _repository.currentSnapshot.tactics) {
         if (t.id == _selectedTacticId) {
           selectedTactic = t;
           break;
@@ -139,21 +166,15 @@ class _IcfAppState extends State<IcfApp> {
 
     return _TabPlaceholderView(
       tab: _currentTab,
-      dataStore: _dataStore,
       selectedTactic: selectedTactic,
     );
   }
 }
 
 class _TabPlaceholderView extends StatelessWidget {
-  const _TabPlaceholderView({
-    required this.tab,
-    required this.dataStore,
-    this.selectedTactic,
-  });
+  const _TabPlaceholderView({required this.tab, this.selectedTactic});
 
   final IcfTab tab;
-  final IcfDataStore dataStore;
   final TacticItem? selectedTactic;
 
   @override

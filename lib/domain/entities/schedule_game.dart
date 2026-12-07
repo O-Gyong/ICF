@@ -1,5 +1,7 @@
-/// Firestore `icf-data/schedule` 항목 모델.
-class ScheduleGame {
+import 'package:equatable/equatable.dart';
+
+/// Firestore `icf-data/schedule` 도메인 엔티티.
+class ScheduleGame extends Equatable {
   const ScheduleGame({
     required this.id,
     required this.opponent,
@@ -87,4 +89,17 @@ class ScheduleGame {
       oppScore: clearScores ? null : (oppScore ?? this.oppScore),
     );
   }
+
+  @override
+  List<Object?> get props => [
+    id,
+    opponent,
+    date,
+    time,
+    location,
+    participants,
+    finished,
+    ourScore,
+    oppScore,
+  ];
 }

@@ -1,7 +1,8 @@
-import 'package:icf_app/models/media_item.dart';
+import 'package:equatable/equatable.dart';
+import 'package:icf_app/domain/entities/media_item.dart';
 
-/// Firestore `icf-data/skills` 항목 모델.
-class SkillItem {
+/// Firestore `icf-data/skills` 도메인 엔티티.
+class SkillItem extends Equatable {
   const SkillItem({
     required this.id,
     required this.category,
@@ -78,4 +79,7 @@ class SkillItem {
       media: media ?? this.media,
     );
   }
+
+  @override
+  List<Object?> get props => [id, category, name, desc, checked, links, media];
 }

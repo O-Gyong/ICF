@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icf_app/core/layout/nav_tab.dart';
 import 'package:icf_app/core/theme/theme_controller.dart';
+import 'package:icf_app/data/data.dart';
+import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
 import 'package:icf_app/main.dart';
-import 'package:icf_app/models/models.dart';
-import 'package:icf_app/services/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,9 +13,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('DashboardSummary & D-Day logic', () {
+  group('ComputeDashboardSummary UseCase', () {
+    const useCase = ComputeDashboardSummary();
+
     test('handles empty schedule state', () {
-      final summary = DashboardSummary.fromData(
+      final summary = useCase(
         schedule: const [],
         roster: const [],
         tactics: const [],
@@ -63,7 +66,7 @@ void main() {
         const TacticItem(id: 't4', title: '전술 4'),
       ];
 
-      final summary = DashboardSummary.fromData(
+      final summary = useCase(
         schedule: schedule,
         roster: const [
           RosterPlayer(id: 'r1', name: '김철수', number: '7', position: 'PG'),
@@ -95,7 +98,7 @@ void main() {
 
     test('computes D-Day when next game is today', () {
       final now = DateTime(2026, 12, 7, 15, 30);
-      final summary = DashboardSummary.fromData(
+      final summary = useCase(
         schedule: const [
           ScheduleGame(
             id: 'today',
@@ -116,7 +119,50 @@ void main() {
     });
   });
 
-  group('DashboardTab widget tests', () {
+  group('DashboardBloc MVI tests', () {
+    test('reacts to repository stream updates and emits one-shot navigation effects', () async {
+      final repo = IcfRepositoryImpl();
+      addTearDown(repo.dispose);
+
+      final bloc = DashboardBloc(repository: repo, now: DateTime(2026, 12, 7));
+      addTearDown(bloc.close);
+
+      final emittedEffects = <DashboardEffect>[];
+      final effectSub = bloc.effects.listen(emittedEffects.add);
+      addTearDown(effectSub.cancel);
+
+      bloc.dispatch(const DashboardStarted());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.summary.upcomingCount, 0);
+
+      await repo.saveSchedule(const [
+        ScheduleGame(id: 's1', opponent: '실시간상대', date: '2026-12-09'),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.summary.upcomingCount, 1);
+      expect(bloc.state.summary.nextGameDiffDays, 2);
+
+      bloc.dispatch(const DashboardOpenTabRequested(IcfTab.schedule));
+      bloc.dispatch(const DashboardOpenTacticRequested('t_42'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(emittedEffects.length, 2);
+      expect(emittedEffects[0], isA<DashboardNavigateToTabEffect>());
+      expect(
+        (emittedEffects[0] as DashboardNavigateToTabEffect).tab,
+        IcfTab.schedule,
+      );
+      expect(emittedEffects[1], isA<DashboardNavigateToTacticEffect>());
+      expect(
+        (emittedEffects[1] as DashboardNavigateToTacticEffect).tacticId,
+        't_42',
+      );
+    });
+  });
+
+  group('DashboardPage widget tests', () {
     testWidgets(
       'renders stats, upcoming games, recent tactics, dark mode, and tactic deep-link on Desktop',
       (WidgetTester tester) async {
@@ -124,15 +170,15 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        final store = IcfDataStore();
-        addTearDown(store.dispose);
+        final repository = IcfRepositoryImpl();
+        addTearDown(repository.dispose);
 
-        await store.saveRoster(const [
+        await repository.saveRoster(const [
           RosterPlayer(id: 'r1', name: '선수1', number: '1', position: 'PG'),
           RosterPlayer(id: 'r2', name: '선수2', number: '2', position: 'SG'),
           RosterPlayer(id: 'r3', name: '선수3', number: '3', position: 'SF'),
         ]);
-        await store.saveSchedule(const [
+        await repository.saveSchedule(const [
           ScheduleGame(
             id: 's1',
             opponent: '강남 불스',
@@ -149,7 +195,7 @@ void main() {
             location: '구리체육관',
           ),
         ]);
-        await store.saveTactics(const [
+        await repository.saveTactics(const [
           TacticItem(id: 't1', title: '혼즈 셋', desc: '엘보 투맨 게임'),
           TacticItem(id: 't2', title: '2-3 존 브레이크', desc: '하이포스트 공략'),
         ]);
@@ -158,20 +204,18 @@ void main() {
         await tester.pumpWidget(
           IcfApp(
             themeController: themeController,
-            dataStore: store,
+            repository: repository,
             today: DateTime(2026, 12, 7),
           ),
         );
         await tester.pumpAndSettle();
 
-        // Hero countdown & stats
         expect(find.byKey(const Key('dashboard-hero-card')), findsOneWidget);
         expect(find.textContaining('강남 불스'), findsWidgets);
         expect(find.textContaining('D-3'), findsWidgets);
-        expect(find.text('2'), findsOneWidget); // upcoming games
-        expect(find.text('3'), findsOneWidget); // roster count
+        expect(find.text('2'), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
 
-        // Recent tactics (reversed order: t2 first) & deep link to tactics tab
         expect(find.text('2-3 존 브레이크'), findsOneWidget);
         await tester.tap(find.byKey(const Key('dashboard-tactic-t2')));
         await tester.pumpAndSettle();
@@ -182,24 +226,23 @@ void main() {
     );
 
     testWidgets(
-      'renders D-Day & empty states without overflow on Mobile (360px)',
+      'renders empty states and tab navigation without overflow on Mobile (360px)',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        final store = IcfDataStore();
-        addTearDown(store.dispose);
+        final repository = IcfRepositoryImpl();
+        addTearDown(repository.dispose);
 
         await tester.pumpWidget(
-          IcfApp(dataStore: store, today: DateTime(2026, 12, 7)),
+          IcfApp(repository: repository, today: DateTime(2026, 12, 7)),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('예정된 경기가 없습니다.'), findsOneWidget);
         expect(find.text('등록된 전술이 없습니다.'), findsOneWidget);
 
-        // Hero button switches to schedule tab
         await tester.tap(find.byKey(const Key('btn-hero-schedule')));
         await tester.pumpAndSettle();
         expect(find.text('대회 일정 관리'), findsWidgets);

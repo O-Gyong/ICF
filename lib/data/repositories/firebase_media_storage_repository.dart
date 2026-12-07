@@ -2,7 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:icf_app/models/media_item.dart';
+import 'package:icf_app/domain/entities/media_item.dart';
+import 'package:icf_app/domain/repositories/media_storage_repository.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
@@ -62,14 +63,13 @@ Uint8List compressImageBytes(
 
     return Uint8List.fromList(img.encodeJpg(processed, quality: quality));
   } catch (_) {
-    // 디코딩 실패 시 원본 바이트 그대로 폴백 (`media.js` `img.onerror` 동등).
     return bytes;
   }
 }
 
-/// Firebase Storage(`image/*`) 이미지 선택·압축·업로드 서비스.
-class StorageService {
-  StorageService({
+/// Firebase Storage(`image/*`) 기반 [MediaStorageRepository] 구현체.
+class FirebaseMediaStorageRepository implements MediaStorageRepository {
+  FirebaseMediaStorageRepository({
     this._storage,
     this._uploader,
     ImagePicker? picker,
@@ -79,7 +79,7 @@ class StorageService {
   final StorageBytesUploader? _uploader;
   final ImagePicker _picker;
 
-  /// 갤러리에서 여러 이미지를 선택하고 메모리 바이트(`Uint8List`)로 리사이즈합니다.
+  @override
   Future<List<MediaItem>> pickImages() async {
     final files = await _picker.pickMultiImage(
       maxWidth: 1920,
@@ -90,19 +90,12 @@ class StorageService {
     for (final file in files) {
       final rawBytes = await file.readAsBytes();
       final compressed = compressImageBytes(rawBytes);
-      items.add(
-        MediaItem(
-          type: 'image',
-          name: file.name,
-          bytes: compressed,
-        ),
-      );
+      items.add(MediaItem(type: 'image', name: file.name, bytes: compressed));
     }
     return items;
   }
 
-  /// 대기 중인(`needsUpload`) 미디어 항목을 Firebase Storage `image/` 폴더에 업로드하고
-  /// 원격 `url`이 채워진 `MediaItem` 목록을 반환합니다.
+  @override
   Future<List<MediaItem>> uploadMediaItems(List<MediaItem> items) async {
     final result = <MediaItem>[];
 
@@ -118,13 +111,7 @@ class StorageService {
       final path = buildStorageImagePath(item.name);
       final url = await _uploadBytes(path, compressed, 'image/jpeg');
 
-      result.add(
-        MediaItem(
-          type: item.type,
-          url: url,
-          name: item.name,
-        ),
-      );
+      result.add(MediaItem(type: item.type, url: url, name: item.name));
     }
 
     return result;

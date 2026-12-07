@@ -1,7 +1,8 @@
-import 'package:icf_app/models/media_item.dart';
+import 'package:equatable/equatable.dart';
+import 'package:icf_app/domain/entities/media_item.dart';
 
 /// 전술보드 내 퍼센트 좌표 (`0~100`).
-class CourtPoint {
+class CourtPoint extends Equatable {
   const CourtPoint({required this.x, required this.y});
 
   final double x;
@@ -13,19 +14,19 @@ class CourtPoint {
   }
 
   factory CourtPoint.fromJson(Map<String, dynamic> json) {
-    return CourtPoint(
-      x: _parseDouble(json['x']),
-      y: _parseDouble(json['y']),
-    );
+    return CourtPoint(x: _parseDouble(json['x']), y: _parseDouble(json['y']));
   }
 
   Map<String, dynamic> toFirestoreJson() {
     return <String, dynamic>{'x': x, 'y': y};
   }
+
+  @override
+  List<Object?> get props => [x, y];
 }
 
-/// 전술보드 선수/공 토큰 모델 (`[{ id, label, role, type, x, y }]`).
-class TacticToken {
+/// 전술보드 선수/공 토큰 엔티티 (`[{ id, label, role, type, x, y }]`).
+class TacticToken extends Equatable {
   const TacticToken({
     required this.id,
     required this.label,
@@ -88,10 +89,13 @@ class TacticToken {
       y: y ?? this.y,
     );
   }
+
+  @override
+  List<Object?> get props => [id, label, role, type, x, y];
 }
 
-/// 전술보드 이동 경로/화살표 모델 (`[{ points: [{ x, y }], color, tool }]`).
-class TacticRoute {
+/// 전술보드 이동 경로/화살표 엔티티 (`[{ points: [{ x, y }], color, tool }]`).
+class TacticRoute extends Equatable {
   const TacticRoute({
     required this.points,
     this.color = '#FF6B00',
@@ -132,10 +136,13 @@ class TacticRoute {
       'tool': tool,
     };
   }
+
+  @override
+  List<Object?> get props => [points, color, tool];
 }
 
-/// Firestore `icf-data/tactics` 항목 모델.
-class TacticItem {
+/// Firestore `icf-data/tactics` 도메인 엔티티.
+class TacticItem extends Equatable {
   const TacticItem({
     required this.id,
     required this.title,
@@ -244,4 +251,16 @@ class TacticItem {
       media: media ?? this.media,
     );
   }
+
+  @override
+  List<Object?> get props => [
+    id,
+    title,
+    desc,
+    links,
+    courtView,
+    tokens,
+    routes,
+    media,
+  ];
 }

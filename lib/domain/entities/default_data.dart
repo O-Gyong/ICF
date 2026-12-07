@@ -1,7 +1,7 @@
-import 'package:icf_app/models/lineup_quarter.dart';
-import 'package:icf_app/models/rule_item.dart';
-import 'package:icf_app/models/skill_item.dart';
-import 'package:icf_app/models/tactic_item.dart';
+import 'package:icf_app/domain/entities/lineup_quarter.dart';
+import 'package:icf_app/domain/entities/rule_item.dart';
+import 'package:icf_app/domain/entities/skill_item.dart';
+import 'package:icf_app/domain/entities/tactic_item.dart';
 
 /// Firestore `icf-data` 컬렉션의 6개 고정 문서 키 (`js/data.js` `DATA_KEYS` 1:1 매핑).
 enum IcfDataKey {
@@ -119,31 +119,185 @@ class DefaultIcfData {
   ];
 
   static const List<TacticToken> halfCourtTokens = [
-    TacticToken(id: 'token-off-pg', label: '1', role: 'PG (포인트 가드)', type: 'offense', x: 60, y: 38),
-    TacticToken(id: 'token-off-sg', label: '2', role: 'SG (슈팅 가드)', type: 'offense', x: 48, y: 77),
-    TacticToken(id: 'token-off-sf', label: '3', role: 'SF (스몰 포워드)', type: 'offense', x: 43, y: 12),
-    TacticToken(id: 'token-off-pf', label: '4', role: 'PF (파워 포워드)', type: 'offense', x: 35, y: 58),
-    TacticToken(id: 'token-off-c', label: '5', role: 'C (센터)', type: 'offense', x: 35, y: 92),
-    TacticToken(id: 'token-def-d1', label: '1', role: '수비 1', type: 'defense', x: 52, y: 39),
-    TacticToken(id: 'token-def-d2', label: '2', role: '수비 2', type: 'defense', x: 48, y: 69),
-    TacticToken(id: 'token-def-d3', label: '3', role: '수비 3', type: 'defense', x: 28, y: 13),
-    TacticToken(id: 'token-def-d4', label: '4', role: '수비 4', type: 'defense', x: 32, y: 50),
-    TacticToken(id: 'token-def-d5', label: '5', role: '수비 5', type: 'defense', x: 32, y: 85),
-    TacticToken(id: 'token-ball', label: '🏀', role: '볼', type: 'ball', x: 63, y: 34),
+    TacticToken(
+      id: 'token-off-pg',
+      label: '1',
+      role: 'PG (포인트 가드)',
+      type: 'offense',
+      x: 60,
+      y: 38,
+    ),
+    TacticToken(
+      id: 'token-off-sg',
+      label: '2',
+      role: 'SG (슈팅 가드)',
+      type: 'offense',
+      x: 48,
+      y: 77,
+    ),
+    TacticToken(
+      id: 'token-off-sf',
+      label: '3',
+      role: 'SF (스몰 포워드)',
+      type: 'offense',
+      x: 43,
+      y: 12,
+    ),
+    TacticToken(
+      id: 'token-off-pf',
+      label: '4',
+      role: 'PF (파워 포워드)',
+      type: 'offense',
+      x: 35,
+      y: 58,
+    ),
+    TacticToken(
+      id: 'token-off-c',
+      label: '5',
+      role: 'C (센터)',
+      type: 'offense',
+      x: 35,
+      y: 92,
+    ),
+    TacticToken(
+      id: 'token-def-d1',
+      label: '1',
+      role: '수비 1',
+      type: 'defense',
+      x: 52,
+      y: 39,
+    ),
+    TacticToken(
+      id: 'token-def-d2',
+      label: '2',
+      role: '수비 2',
+      type: 'defense',
+      x: 48,
+      y: 69,
+    ),
+    TacticToken(
+      id: 'token-def-d3',
+      label: '3',
+      role: '수비 3',
+      type: 'defense',
+      x: 28,
+      y: 13,
+    ),
+    TacticToken(
+      id: 'token-def-d4',
+      label: '4',
+      role: '수비 4',
+      type: 'defense',
+      x: 32,
+      y: 50,
+    ),
+    TacticToken(
+      id: 'token-def-d5',
+      label: '5',
+      role: '수비 5',
+      type: 'defense',
+      x: 32,
+      y: 85,
+    ),
+    TacticToken(
+      id: 'token-ball',
+      label: '🏀',
+      role: '볼',
+      type: 'ball',
+      x: 63,
+      y: 34,
+    ),
   ];
 
   static const List<TacticToken> fullCourtTokens = [
-    TacticToken(id: 'token-off-pg', label: '1', role: 'PG (포인트 가드)', type: 'offense', x: 30, y: 38),
-    TacticToken(id: 'token-off-sg', label: '2', role: 'SG (슈팅 가드)', type: 'offense', x: 24, y: 77),
-    TacticToken(id: 'token-off-sf', label: '3', role: 'SF (스몰 포워드)', type: 'offense', x: 22, y: 12),
-    TacticToken(id: 'token-off-pf', label: '4', role: 'PF (파워 포워드)', type: 'offense', x: 18, y: 58),
-    TacticToken(id: 'token-off-c', label: '5', role: 'C (센터)', type: 'offense', x: 18, y: 92),
-    TacticToken(id: 'token-def-d1', label: '1', role: '수비 1', type: 'defense', x: 26, y: 39),
-    TacticToken(id: 'token-def-d2', label: '2', role: '수비 2', type: 'defense', x: 24, y: 69),
-    TacticToken(id: 'token-def-d3', label: '3', role: '수비 3', type: 'defense', x: 14, y: 13),
-    TacticToken(id: 'token-def-d4', label: '4', role: '수비 4', type: 'defense', x: 16, y: 50),
-    TacticToken(id: 'token-def-d5', label: '5', role: '수비 5', type: 'defense', x: 16, y: 85),
-    TacticToken(id: 'token-ball', label: '🏀', role: '볼', type: 'ball', x: 32, y: 34),
+    TacticToken(
+      id: 'token-off-pg',
+      label: '1',
+      role: 'PG (포인트 가드)',
+      type: 'offense',
+      x: 30,
+      y: 38,
+    ),
+    TacticToken(
+      id: 'token-off-sg',
+      label: '2',
+      role: 'SG (슈팅 가드)',
+      type: 'offense',
+      x: 24,
+      y: 77,
+    ),
+    TacticToken(
+      id: 'token-off-sf',
+      label: '3',
+      role: 'SF (스몰 포워드)',
+      type: 'offense',
+      x: 22,
+      y: 12,
+    ),
+    TacticToken(
+      id: 'token-off-pf',
+      label: '4',
+      role: 'PF (파워 포워드)',
+      type: 'offense',
+      x: 18,
+      y: 58,
+    ),
+    TacticToken(
+      id: 'token-off-c',
+      label: '5',
+      role: 'C (센터)',
+      type: 'offense',
+      x: 18,
+      y: 92,
+    ),
+    TacticToken(
+      id: 'token-def-d1',
+      label: '1',
+      role: '수비 1',
+      type: 'defense',
+      x: 26,
+      y: 39,
+    ),
+    TacticToken(
+      id: 'token-def-d2',
+      label: '2',
+      role: '수비 2',
+      type: 'defense',
+      x: 24,
+      y: 69,
+    ),
+    TacticToken(
+      id: 'token-def-d3',
+      label: '3',
+      role: '수비 3',
+      type: 'defense',
+      x: 14,
+      y: 13,
+    ),
+    TacticToken(
+      id: 'token-def-d4',
+      label: '4',
+      role: '수비 4',
+      type: 'defense',
+      x: 16,
+      y: 50,
+    ),
+    TacticToken(
+      id: 'token-def-d5',
+      label: '5',
+      role: '수비 5',
+      type: 'defense',
+      x: 16,
+      y: 85,
+    ),
+    TacticToken(
+      id: 'token-ball',
+      label: '🏀',
+      role: '볼',
+      type: 'ball',
+      x: 32,
+      y: 34,
+    ),
   ];
 
   static List<Map<String, dynamic>> defaultJsonItems(IcfDataKey key) {

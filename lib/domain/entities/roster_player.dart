@@ -1,7 +1,8 @@
-import 'package:icf_app/models/media_item.dart';
+import 'package:equatable/equatable.dart';
+import 'package:icf_app/domain/entities/media_item.dart';
 
-/// Firestore `icf-data/roster` 항목 모델.
-class RosterPlayer {
+/// Firestore `icf-data/roster` 도메인 엔티티.
+class RosterPlayer extends Equatable {
   const RosterPlayer({
     required this.id,
     required this.name,
@@ -63,4 +64,15 @@ class RosterPlayer {
       media: media ?? this.media,
     );
   }
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    number,
+    position,
+    height,
+    strengths,
+    media,
+  ];
 }

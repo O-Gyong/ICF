@@ -1,4 +1,5 @@
-import 'package:icf_app/models/models.dart';
+import 'package:equatable/equatable.dart';
+import 'package:icf_app/domain/entities/entities.dart';
 
 const List<String> _koreanWeekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -59,8 +60,8 @@ String formatDDayLabel(int diffDays) {
   return 'D-$diffDays';
 }
 
-/// 대시보드 렌더링에 필요한 집계 데이터.
-class DashboardSummary {
+/// 대시보드 집계 불변 도메인 모델.
+class DashboardSummary extends Equatable {
   const DashboardSummary({
     required this.upcomingGames,
     required this.upcomingTop3,
@@ -71,6 +72,16 @@ class DashboardSummary {
     required this.nextGameDiffDays,
     required this.nextGameDate,
   });
+
+  const DashboardSummary.empty()
+    : upcomingGames = const [],
+      upcomingTop3 = const [],
+      recentTacticsTop3 = const [],
+      totalGamesCount = 0,
+      rosterCount = 0,
+      nextGame = null,
+      nextGameDiffDays = null,
+      nextGameDate = null;
 
   final List<ScheduleGame> upcomingGames;
   final List<ScheduleGame> upcomingTop3;
@@ -83,7 +94,47 @@ class DashboardSummary {
 
   int get upcomingCount => upcomingGames.length;
 
-  factory DashboardSummary.fromData({
+  /// 히어로 배너 부제목 문구 (`js/ui.js` `updateHeroCountdown` 1:1 매핑).
+  String get heroSubtitle {
+    final game = nextGame;
+    if (game == null || nextGameDiffDays == null) {
+      return '대회나 연습경기가 있다면 경기 일정을 추가하여 카운트다운을 가동하세요!';
+    }
+    final participantsText = game.participants.trim().isEmpty
+        ? '미정'
+        : game.participants.trim();
+    final locationText = game.location.trim().isEmpty
+        ? '미정'
+        : game.location.trim();
+    final timeText = game.time.trim().isEmpty ? '미정' : game.time.trim();
+
+    if (nextGameDiffDays == 0) {
+      return '장소: $locationText | 시간: $timeText | 참가자: $participantsText';
+    }
+    final weekday = nextGameDate != null
+        ? '(${koreanWeekday(nextGameDate!)})'
+        : '';
+    return '장소: $locationText | 일시: ${game.date}$weekday $timeText | 참가자: $participantsText';
+  }
+
+  @override
+  List<Object?> get props => [
+    upcomingGames,
+    upcomingTop3,
+    recentTacticsTop3,
+    totalGamesCount,
+    rosterCount,
+    nextGame,
+    nextGameDiffDays,
+    nextGameDate,
+  ];
+}
+
+/// 대시보드 요약(D-Day, 다가오는 경기 3건, 최근 전술 3건, 통계)을 계산하는 순수 도메인 UseCase.
+class ComputeDashboardSummary {
+  const ComputeDashboardSummary();
+
+  DashboardSummary call({
     required List<ScheduleGame> schedule,
     required List<RosterPlayer> roster,
     required List<TacticItem> tactics,
@@ -115,28 +166,5 @@ class DashboardSummary {
       nextGameDiffDays: nextDiff,
       nextGameDate: nextDate,
     );
-  }
-
-  /// 히어로 배너 부제목 문구 (`js/ui.js` `updateHeroCountdown` 1:1 매핑).
-  String get heroSubtitle {
-    final game = nextGame;
-    if (game == null || nextGameDiffDays == null) {
-      return '대회나 연습경기가 있다면 경기 일정을 추가하여 카운트다운을 가동하세요!';
-    }
-    final participantsText = game.participants.trim().isEmpty
-        ? '미정'
-        : game.participants.trim();
-    final locationText = game.location.trim().isEmpty
-        ? '미정'
-        : game.location.trim();
-    final timeText = game.time.trim().isEmpty ? '미정' : game.time.trim();
-
-    if (nextGameDiffDays == 0) {
-      return '장소: $locationText | 시간: $timeText | 참가자: $participantsText';
-    }
-    final weekday = nextGameDate != null
-        ? '(${koreanWeekday(nextGameDate!)})'
-        : '';
-    return '장소: $locationText | 일시: ${game.date}$weekday $timeText | 참가자: $participantsText';
   }
 }

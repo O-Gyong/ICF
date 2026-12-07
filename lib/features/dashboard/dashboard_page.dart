@@ -1,99 +1,142 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icf_app/core/layout/nav_tab.dart';
+import 'package:icf_app/core/mvi/mvi.dart';
 import 'package:icf_app/core/theme/app_colors.dart';
 import 'package:icf_app/core/widgets/icf_badge.dart';
 import 'package:icf_app/core/widgets/icf_card.dart';
-import 'package:icf_app/features/dashboard/dashboard_logic.dart';
-import 'package:icf_app/models/models.dart';
-import 'package:icf_app/services/firebase_service.dart';
+import 'package:icf_app/domain/domain.dart';
+import 'package:icf_app/features/dashboard/dashboard_bloc.dart';
+import 'package:icf_app/features/dashboard/dashboard_effect.dart';
+import 'package:icf_app/features/dashboard/dashboard_intent.dart';
+import 'package:icf_app/features/dashboard/dashboard_state.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// ICF 대시보드 탭 (원본 `index.html #dashboard` & `js/ui.js renderDashboard` 1:1 포팅).
-class DashboardTab extends StatelessWidget {
-  const DashboardTab({
+/// ICF 대시보드 탭 MVI 진입 페이지 (`BlocProvider` + `MviEffectListener` + 순수 선언형 뷰).
+class DashboardPage extends StatelessWidget {
+  const DashboardPage({
     super.key,
-    required this.dataStore,
     required this.onSelectTab,
     required this.onOpenTactic,
     this.now,
   });
 
-  final IcfDataStore dataStore;
   final ValueChanged<IcfTab> onSelectTab;
   final ValueChanged<String> onOpenTactic;
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final referenceNow = now ?? DateTime.now();
-    final summary = DashboardSummary.fromData(
-      schedule: dataStore.schedule,
-      roster: dataStore.roster,
-      tactics: dataStore.tactics,
-      now: referenceNow,
+    return BlocProvider<DashboardBloc>(
+      create: (context) =>
+          DashboardBloc(repository: context.read<IcfRepository>(), now: now)
+            ..dispatch(const DashboardStarted()),
+      child: MviEffectListener<DashboardBloc, DashboardEffect>(
+        onEffect: (_, effect) {
+          switch (effect) {
+            case DashboardNavigateToTabEffect(:final tab):
+              onSelectTab(tab);
+            case DashboardNavigateToTacticEffect(:final tacticId):
+              onOpenTactic(tacticId);
+          }
+        },
+        child: const _DashboardView(),
+      ),
     );
+  }
+}
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWidePanels = constraints.maxWidth >= 780;
-        final isSideBySideStats = constraints.maxWidth >= 520;
+class _DashboardView extends StatelessWidget {
+  const _DashboardView();
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _HeroBannerCard(
-                summary: summary,
-                isRemoteConnected: dataStore.isRemoteConnected,
-                onOpenTactics: () => onSelectTab(IcfTab.tactics),
-                onOpenSchedule: () => onSelectTab(IcfTab.schedule),
-              ),
-              const SizedBox(height: 18),
-              _StatsSection(
-                summary: summary,
-                sideBySide: isSideBySideStats,
-                onTapSchedule: () => onSelectTab(IcfTab.schedule),
-                onTapRoster: () => onSelectTab(IcfTab.roster),
-              ),
-              const SizedBox(height: 18),
-              if (isWidePanels)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 12,
-                      child: _UpcomingGamesPanel(
-                        games: summary.upcomingTop3,
-                        now: referenceNow,
-                        onViewAll: () => onSelectTab(IcfTab.schedule),
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<DashboardBloc, DashboardState>(
+      builder: (context, state) {
+        final bloc = context.read<DashboardBloc>();
+        final summary = state.summary;
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final isWidePanels = constraints.maxWidth >= 780;
+            final isSideBySideStats = constraints.maxWidth >= 520;
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _HeroBannerCard(
+                    summary: summary,
+                    isRemoteConnected: state.isRemoteConnected,
+                    onOpenTactics: () => bloc.dispatch(
+                      const DashboardOpenTabRequested(IcfTab.tactics),
+                    ),
+                    onOpenSchedule: () => bloc.dispatch(
+                      const DashboardOpenTabRequested(IcfTab.schedule),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _StatsSection(
+                    summary: summary,
+                    sideBySide: isSideBySideStats,
+                    onTapSchedule: () => bloc.dispatch(
+                      const DashboardOpenTabRequested(IcfTab.schedule),
+                    ),
+                    onTapRoster: () => bloc.dispatch(
+                      const DashboardOpenTabRequested(IcfTab.roster),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (isWidePanels)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 12,
+                          child: _UpcomingGamesPanel(
+                            games: summary.upcomingTop3,
+                            now: state.referenceNow,
+                            onViewAll: () => bloc.dispatch(
+                              const DashboardOpenTabRequested(IcfTab.schedule),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          flex: 8,
+                          child: _RecentTacticsPanel(
+                            tactics: summary.recentTacticsTop3,
+                            onViewAll: () => bloc.dispatch(
+                              const DashboardOpenTabRequested(IcfTab.tactics),
+                            ),
+                            onOpenTactic: (id) =>
+                                bloc.dispatch(DashboardOpenTacticRequested(id)),
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    _UpcomingGamesPanel(
+                      games: summary.upcomingTop3,
+                      now: state.referenceNow,
+                      onViewAll: () => bloc.dispatch(
+                        const DashboardOpenTabRequested(IcfTab.schedule),
                       ),
                     ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      flex: 8,
-                      child: _RecentTacticsPanel(
-                        tactics: summary.recentTacticsTop3,
-                        onViewAll: () => onSelectTab(IcfTab.tactics),
-                        onOpenTactic: onOpenTactic,
+                    const SizedBox(height: 18),
+                    _RecentTacticsPanel(
+                      tactics: summary.recentTacticsTop3,
+                      onViewAll: () => bloc.dispatch(
+                        const DashboardOpenTabRequested(IcfTab.tactics),
                       ),
+                      onOpenTactic: (id) =>
+                          bloc.dispatch(DashboardOpenTacticRequested(id)),
                     ),
                   ],
-                )
-              else ...[
-                _UpcomingGamesPanel(
-                  games: summary.upcomingTop3,
-                  now: referenceNow,
-                  onViewAll: () => onSelectTab(IcfTab.schedule),
-                ),
-                const SizedBox(height: 18),
-                _RecentTacticsPanel(
-                  tactics: summary.recentTacticsTop3,
-                  onViewAll: () => onSelectTab(IcfTab.tactics),
-                  onOpenTactic: onOpenTactic,
-                ),
-              ],
-            ],
-          ),
+                ],
+              ),
+            );
+          },
         );
       },
     );

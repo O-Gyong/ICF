@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:icf_app/core/widgets/media_preview_grid.dart';
+import 'package:equatable/equatable.dart';
 
-/// Firestore 및 로컬 미디어 첨부 모델.
+/// Firestore 및 로컬 미디어 첨부 도메인 엔티티 (순수 Dart — UI/Firebase 의존 없음).
 ///
 /// Firestore 저장 시에는 반드시 `toFirestoreJson()`을 통해
 /// `url`이 존재하는 항목의 `{ type, url, name }`만 기록합니다
 /// (`bytes`, `dataUrl`, `previewUrl` 제외 — 문서 1MB 제한 보호).
-class MediaItem {
+class MediaItem extends Equatable {
   const MediaItem({
     this.type = 'image',
     this.url,
@@ -51,11 +51,7 @@ class MediaItem {
 
   /// Firestore 저장용 정제 맵 (`type`, `url`, `name`만 포함).
   Map<String, dynamic> toFirestoreJson() {
-    return <String, dynamic>{
-      'type': type,
-      'url': url!.trim(),
-      'name': name,
-    };
+    return <String, dynamic>{'type': type, 'url': url!.trim(), 'name': name};
   }
 
   /// 로컬 캐시 저장용 맵 (`bytes`는 제외하고 원격 `url`만 유지).
@@ -65,15 +61,6 @@ class MediaItem {
       if (hasRemoteUrl) 'url': url!.trim(),
       'name': name,
     };
-  }
-
-  MediaPreviewItem toPreviewItem() {
-    return MediaPreviewItem(
-      url: hasRemoteUrl ? url : null,
-      bytes: bytes,
-      type: type,
-      name: name,
-    );
   }
 
   MediaItem copyWith({
@@ -112,6 +99,9 @@ class MediaItem {
         .map((m) => m.toFirestoreJson())
         .toList(growable: false);
   }
+
+  @override
+  List<Object?> get props => [type, url, name, bytes?.length];
 }
 
 /// Firestore 저장 전 원시 맵 아이템 배열에서 `media`의 base64/blob/임시 바이트를 제거합니다.

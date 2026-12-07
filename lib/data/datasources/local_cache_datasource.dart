@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:icf_app/models/default_data.dart';
+import 'package:icf_app/domain/entities/default_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// `SharedPreferences` 기반 오프라인 우선 로컬 캐시 서비스.
+/// `SharedPreferences` 기반 오프라인 우선 로컬 캐시 데이터소스.
 /// 기존 웹 `localStorage` 키(`hoop_<key>`)와 동일한 키 네이밍을 사용합니다.
-class LocalCacheService {
-  LocalCacheService({this._prefs});
+class LocalCacheDataSource {
+  LocalCacheDataSource({this._prefs});
 
   SharedPreferences? _prefs;
 

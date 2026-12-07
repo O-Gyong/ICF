@@ -1,5 +1,7 @@
-/// Firestore `icf-data/lineups` 항목 모델.
-class LineupQuarter {
+import 'package:equatable/equatable.dart';
+
+/// Firestore `icf-data/lineups` 도메인 엔티티.
+class LineupQuarter extends Equatable {
   const LineupQuarter({
     required this.id,
     required this.quarter,
@@ -19,11 +21,7 @@ class LineupQuarter {
   }
 
   Map<String, dynamic> toFirestoreJson() {
-    return <String, dynamic>{
-      'id': id,
-      'quarter': quarter,
-      'players': players,
-    };
+    return <String, dynamic>{'id': id, 'quarter': quarter, 'players': players};
   }
 
   LineupQuarter copyWith({String? id, String? quarter, String? players}) {
@@ -33,4 +31,7 @@ class LineupQuarter {
       players: players ?? this.players,
     );
   }
+
+  @override
+  List<Object?> get props => [id, quarter, players];
 }

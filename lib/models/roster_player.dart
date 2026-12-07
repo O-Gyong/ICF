@@ -1,0 +1,66 @@
+import 'package:icf_app/models/media_item.dart';
+
+/// Firestore `icf-data/roster` 항목 모델.
+class RosterPlayer {
+  const RosterPlayer({
+    required this.id,
+    required this.name,
+    this.number = '',
+    this.position = '',
+    this.height = '',
+    this.strengths = '',
+    this.media = const [],
+  });
+
+  final String id;
+  final String name;
+  final String number;
+  final String position;
+  final String height;
+  final String strengths;
+  final List<MediaItem> media;
+
+  factory RosterPlayer.fromJson(Map<String, dynamic> json) {
+    return RosterPlayer(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      number: json['number']?.toString() ?? '',
+      position: json['position']?.toString() ?? '',
+      height: json['height']?.toString() ?? '',
+      strengths: json['strengths']?.toString() ?? '',
+      media: MediaItem.listFromJson(json['media']),
+    );
+  }
+
+  Map<String, dynamic> toFirestoreJson() {
+    return <String, dynamic>{
+      'id': id,
+      'name': name,
+      'number': number,
+      'position': position,
+      'height': height,
+      'strengths': strengths,
+      'media': MediaItem.sanitizeListForFirestore(media),
+    };
+  }
+
+  RosterPlayer copyWith({
+    String? id,
+    String? name,
+    String? number,
+    String? position,
+    String? height,
+    String? strengths,
+    List<MediaItem>? media,
+  }) {
+    return RosterPlayer(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      number: number ?? this.number,
+      position: position ?? this.position,
+      height: height ?? this.height,
+      strengths: strengths ?? this.strengths,
+      media: media ?? this.media,
+    );
+  }
+}

@@ -12,6 +12,8 @@ import 'package:icf_app/core/widgets/icf_card.dart';
 import 'package:icf_app/data/data.dart';
 import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
+import 'package:icf_app/features/roster/roster.dart';
+import 'package:icf_app/features/rules/rules.dart';
 import 'package:icf_app/features/schedule/schedule.dart';
 import 'package:icf_app/features/skills/skills.dart';
 import 'package:icf_app/firebase_options.dart';
@@ -162,6 +164,14 @@ class _IcfAppState extends State<IcfApp> {
 
     if (_currentTab == IcfTab.skills) {
       return const SkillsPage();
+    }
+
+    if (_currentTab == IcfTab.rules) {
+      return const RulesPage();
+    }
+
+    if (_currentTab == IcfTab.roster) {
+      return const RosterPage();
     }
 
     TacticItem? selectedTactic;

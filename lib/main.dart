@@ -12,6 +12,7 @@ import 'package:icf_app/core/widgets/icf_card.dart';
 import 'package:icf_app/data/data.dart';
 import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
+import 'package:icf_app/features/schedule/schedule.dart';
 import 'package:icf_app/firebase_options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -152,6 +153,10 @@ class _IcfAppState extends State<IcfApp> {
         onOpenTactic: _openTactic,
         now: widget.today,
       );
+    }
+
+    if (_currentTab == IcfTab.schedule) {
+      return SchedulePage(now: widget.today);
     }
 
     TacticItem? selectedTactic;

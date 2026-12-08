@@ -220,8 +220,8 @@ void main() {
         await tester.tap(find.byKey(const Key('dashboard-tactic-t2')));
         await tester.pumpAndSettle();
 
-        expect(find.text('선택된 전술'), findsOneWidget);
-        expect(find.text('2-3 존 브레이크'), findsOneWidget);
+        expect(find.text('📋 작전 노트'), findsOneWidget);
+        expect(find.text('2-3 존 브레이크'), findsWidgets);
       },
     );
 

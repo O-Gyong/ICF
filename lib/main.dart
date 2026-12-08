@@ -4,11 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icf_app/core/layout/nav_tab.dart';
 import 'package:icf_app/core/layout/responsive_shell.dart';
-import 'package:icf_app/core/theme/app_colors.dart';
 import 'package:icf_app/core/theme/app_theme.dart';
 import 'package:icf_app/core/theme/theme_controller.dart';
-import 'package:icf_app/core/widgets/icf_badge.dart';
-import 'package:icf_app/core/widgets/icf_card.dart';
 import 'package:icf_app/data/data.dart';
 import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
@@ -16,6 +13,7 @@ import 'package:icf_app/features/roster/roster.dart';
 import 'package:icf_app/features/rules/rules.dart';
 import 'package:icf_app/features/schedule/schedule.dart';
 import 'package:icf_app/features/skills/skills.dart';
+import 'package:icf_app/features/tactics/tactics.dart';
 import 'package:icf_app/firebase_options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -150,97 +148,17 @@ class _IcfAppState extends State<IcfApp> {
   }
 
   Widget _buildActiveTab() {
-    if (_currentTab == IcfTab.dashboard) {
-      return DashboardPage(
+    return switch (_currentTab) {
+      IcfTab.dashboard => DashboardPage(
         onSelectTab: _selectTab,
         onOpenTactic: _openTactic,
         now: widget.today,
-      );
-    }
-
-    if (_currentTab == IcfTab.schedule) {
-      return SchedulePage(now: widget.today);
-    }
-
-    if (_currentTab == IcfTab.skills) {
-      return const SkillsPage();
-    }
-
-    if (_currentTab == IcfTab.rules) {
-      return const RulesPage();
-    }
-
-    if (_currentTab == IcfTab.roster) {
-      return const RosterPage();
-    }
-
-    TacticItem? selectedTactic;
-    if (_currentTab == IcfTab.tactics && _selectedTacticId != null) {
-      for (final t in _repository.currentSnapshot.tactics) {
-        if (t.id == _selectedTacticId) {
-          selectedTactic = t;
-          break;
-        }
-      }
-    }
-
-    return _TabPlaceholderView(
-      tab: _currentTab,
-      selectedTactic: selectedTactic,
-    );
-  }
-}
-
-class _TabPlaceholderView extends StatelessWidget {
-  const _TabPlaceholderView({required this.tab, this.selectedTactic});
-
-  final IcfTab tab;
-  final TacticItem? selectedTactic;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.icfColors;
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (selectedTactic != null) ...[
-            IcfCard(
-              leftAccentColor: c.primary,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const IcfBadge(
-                    label: '선택된 전술',
-                    variant: IcfBadgeVariant.accent,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    selectedTactic!.title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (selectedTactic!.desc.trim().isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      selectedTactic!.desc,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: c.textSecondary),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          IcfCard(
-            child: IcfEmptyState(
-              icon: tab.icon,
-              message: '${tab.navLabel} 탭은 다음 마일스톤 이슈에서 구현됩니다.',
-            ),
-          ),
-        ],
       ),
-    );
+      IcfTab.schedule => SchedulePage(now: widget.today),
+      IcfTab.tactics => TacticsPage(initialTacticId: _selectedTacticId),
+      IcfTab.skills => const SkillsPage(),
+      IcfTab.rules => const RulesPage(),
+      IcfTab.roster => const RosterPage(),
+    };
   }
 }

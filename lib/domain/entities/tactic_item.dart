@@ -119,12 +119,26 @@ class TacticRoute extends Equatable {
           );
         }
       }
+    } else if (json.containsKey('startX') && json.containsKey('endX')) {
+      // 구버전 Firestore 직선 경로 포맷({ startX, startY, endX, endY }) 호환
+      parsedPoints.add(
+        CourtPoint(
+          x: CourtPoint._parseDouble(json['startX']),
+          y: CourtPoint._parseDouble(json['startY']),
+        ),
+      );
+      parsedPoints.add(
+        CourtPoint(
+          x: CourtPoint._parseDouble(json['endX']),
+          y: CourtPoint._parseDouble(json['endY']),
+        ),
+      );
     }
     final rawColor = json['color']?.toString().trim() ?? '';
     final rawTool = json['tool']?.toString().trim() ?? '';
     return TacticRoute(
       points: parsedPoints,
-      color: rawColor.isNotEmpty ? rawColor : '#FF6B00',
+      color: rawColor.isNotEmpty ? rawColor : '#08541c',
       tool: rawTool.isNotEmpty ? rawTool : 'arrow',
     );
   }

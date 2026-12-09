@@ -22,8 +22,8 @@
   - 이미지 선택 및 업로드는 항상 `image_picker`의 `XFile.readAsBytes()` (`Uint8List`)와 Firebase Storage `putData()`를 사용합니다.
 - **외부 링크**: 네이버 지도, 유튜브 등 외부 URL은 `url_launcher` (`LaunchMode.externalApplication` / 웹 새 탭)를 사용합니다.
 - **반응형 레이아웃**:
-  - 화면 너비 `>= 900px` (Desktop/Web): 좌측 사이드바(`NavigationRail` 또는 커스텀 사이드바) + 다단 그리드.
-  - 화면 너비 `< 900px` (Mobile/Android): 하단 탭바(`NavigationBar`, 6개 탭) + 세로 스크롤 레이아웃.
+  - 화면 너비 `>= 900px` (Desktop/Web): 좌측 사이드바(6개 직접 탭) + 다단 그리드.
+  - 화면 너비 `< 900px` (Mobile/Android): 하단 탭바(`NavigationBar`, 5개 탭: 홈 · 일정 · 전술 · 로스터 · 더보기) + 세로 스크롤 레이아웃 (`스킬`·`경기 규칙`은 `더보기` 허브 하위로 진입).
 
 ## 3. Firebase 100% 데이터 호환 계약 (`icf-inchangfriend`)
 
@@ -97,7 +97,8 @@ lib/
     ├── tactics/
     ├── skills/
     ├── rules/
-    └── roster/
+    ├── roster/
+    └── more/                  # 모바일 하단 '더보기' 허브 (스킬·경기 규칙·설정)
 ```
 
 ## 6. 검증 기준 (작업 완료 전 필수)

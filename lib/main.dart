@@ -9,6 +9,7 @@ import 'package:icf_app/core/theme/theme_controller.dart';
 import 'package:icf_app/data/data.dart';
 import 'package:icf_app/domain/domain.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
+import 'package:icf_app/features/more/more.dart';
 import 'package:icf_app/features/roster/roster.dart';
 import 'package:icf_app/features/rules/rules.dart';
 import 'package:icf_app/features/schedule/schedule.dart';
@@ -159,6 +160,11 @@ class _IcfAppState extends State<IcfApp> {
       IcfTab.skills => const SkillsPage(),
       IcfTab.rules => const RulesPage(),
       IcfTab.roster => const RosterPage(),
+      IcfTab.more => MorePage(
+        onSelectTab: _selectTab,
+        isDark: _themeController.isDark,
+        onToggleTheme: _themeController.toggle,
+      ),
     };
   }
 }

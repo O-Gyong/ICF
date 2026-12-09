@@ -77,46 +77,57 @@ class ResponsiveShell extends StatelessWidget {
           );
         }
 
-        return Scaffold(
-          backgroundColor: c.bg,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _MainHeader(
-                  tab: currentTab,
-                  dateText: dateText,
-                  isDark: isDark,
-                  onToggleTheme: onToggleTheme,
-                  compact: true,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: child,
+        return PopScope(
+          canPop: !currentTab.isMoreSubTab,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && currentTab.isMoreSubTab) {
+              onTabSelected(IcfTab.more);
+            }
+          },
+          child: Scaffold(
+            backgroundColor: c.bg,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _MainHeader(
+                    tab: currentTab,
+                    dateText: dateText,
+                    isDark: isDark,
+                    onToggleTheme: onToggleTheme,
+                    compact: true,
+                    onBackToMore: currentTab.isMoreSubTab
+                        ? () => onTabSelected(IcfTab.more)
+                        : null,
                   ),
-                ),
-              ],
-            ),
-          ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: c.borderStrong)),
-            ),
-            child: NavigationBar(
-              key: const Key('mobile-bottom-nav'),
-              selectedIndex: currentTab.index,
-              onDestinationSelected: (index) =>
-                  onTabSelected(IcfTab.values[index]),
-              destinations: [
-                for (final tab in IcfTab.values)
-                  NavigationDestination(
-                    icon: Icon(tab.icon),
-                    selectedIcon: Icon(tab.activeIcon),
-                    label: tab.navLabel,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: child,
+                    ),
                   ),
-              ],
+                ],
+              ),
+            ),
+            bottomNavigationBar: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.borderStrong)),
+              ),
+              child: NavigationBar(
+                key: const Key('mobile-bottom-nav'),
+                selectedIndex: currentTab.mobileNavIndex,
+                onDestinationSelected: (index) =>
+                    onTabSelected(IcfTab.mobileTabs[index]),
+                destinations: [
+                  for (final tab in IcfTab.mobileTabs)
+                    NavigationDestination(
+                      icon: Icon(tab.icon),
+                      selectedIcon: Icon(tab.activeIcon),
+                      label: tab.mobileLabel,
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -171,9 +182,9 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 ShaderMask(
-                  shaderCallback: (bounds) => LinearGradient(
-                    colors: [c.textPrimary, c.primary],
-                  ).createShader(bounds),
+                  shaderCallback: (bounds) =>
+                      LinearGradient(colors: [c.textPrimary, c.primary])
+                          .createShader(bounds),
                   child: const Text(
                     'ICF',
                     style: TextStyle(
@@ -191,7 +202,7 @@ class _DesktopSidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
               children: [
-                for (final tab in IcfTab.values) ...[
+                for (final tab in IcfTab.desktopTabs) ...[
                   _SidebarNavItem(
                     tab: tab,
                     selected: tab == currentTab,
@@ -318,6 +329,7 @@ class _MainHeader extends StatelessWidget {
     required this.isDark,
     required this.onToggleTheme,
     required this.compact,
+    this.onBackToMore,
   });
 
   final IcfTab tab;
@@ -325,6 +337,7 @@ class _MainHeader extends StatelessWidget {
   final bool isDark;
   final VoidCallback onToggleTheme;
   final bool compact;
+  final VoidCallback? onBackToMore;
 
   @override
   Widget build(BuildContext context) {
@@ -338,20 +351,43 @@ class _MainHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.asset(
-                    'assets/images/icf-logo.png',
-                    width: 26,
-                    height: 26,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.sports_basketball_rounded,
-                      size: 24,
-                      color: c.primary,
+                if (onBackToMore != null)
+                  Tooltip(
+                    message: '더보기로 돌아가기',
+                    child: Material(
+                      color: c.surface,
+                      shape: CircleBorder(side: BorderSide(color: c.border)),
+                      child: InkWell(
+                        key: const Key('btn-more-back'),
+                        onTap: onBackToMore,
+                        customBorder: const CircleBorder(),
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 20,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.asset(
+                      'assets/images/icf-logo.png',
+                      width: 26,
+                      height: 26,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.sports_basketball_rounded,
+                        size: 24,
+                        color: c.primary,
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -362,10 +398,7 @@ class _MainHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _ThemeToggleButton(
-                  isDark: isDark,
-                  onPressed: onToggleTheme,
-                ),
+                _ThemeToggleButton(isDark: isDark, onPressed: onToggleTheme),
               ],
             ),
             const SizedBox(height: 6),
@@ -402,9 +435,8 @@ class _MainHeader extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   tab.subtitle,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: c.textSecondary),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: c.textSecondary),
                 ),
               ],
             ),
@@ -420,10 +452,7 @@ class _MainHeader extends StatelessWidget {
 }
 
 class _ThemeToggleButton extends StatelessWidget {
-  const _ThemeToggleButton({
-    required this.isDark,
-    required this.onPressed,
-  });
+  const _ThemeToggleButton({required this.isDark, required this.onPressed});
 
   final bool isDark;
   final VoidCallback onPressed;

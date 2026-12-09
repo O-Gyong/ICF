@@ -82,16 +82,8 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           color: c.textSecondary,
         ),
-        bodyLarge: TextStyle(
-          fontSize: 15,
-          height: 1.5,
-          color: c.textPrimary,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          height: 1.5,
-          color: c.textPrimary,
-        ),
+        bodyLarge: TextStyle(fontSize: 15, height: 1.5, color: c.textPrimary),
+        bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: c.textPrimary),
         bodySmall: TextStyle(
           fontSize: 12.5,
           height: 1.45,
@@ -136,7 +128,10 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -147,7 +142,10 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -165,7 +163,10 @@ class AppTheme {
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: c.borderStrong, width: 1.5),
@@ -210,7 +211,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 10.5,
+            fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? c.primary : c.textSecondary,
             overflow: TextOverflow.ellipsis,

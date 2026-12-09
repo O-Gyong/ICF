@@ -57,20 +57,42 @@
   - 팀 로고: `assets/images/icf-logo.png`
   - 코트 구역 명칭 안내: `assets/images/court-zones.png`
 
-## 5. 권장 프로젝트 폴더 구조
+## 5. 아키텍처 & 폴더 구조 (실용적 Clean Architecture + MVI)
+
+### 계층 및 의존성 규칙 (절대 준수)
+- **의존성 방향**: `Presentation (features/*)` → `Domain (domain/*)` ← `Data (data/*)`
+- **`domain/`**: 순수 Dart 계층. `cloud_firestore`, `firebase_storage`, `shared_preferences`, UI 위젯을 **절대 import하지 않습니다.**
+  - `entities/`: Firestore 6문서와 1:1 호환되는 도메인 엔티티 (`RosterPlayer`, `ScheduleGame`, `SkillItem`, `RuleItem`, `TacticItem`, `LineupQuarter`, `MediaItem`)
+  - `repositories/`: 추상 Repository 인터페이스 (`IcfRepository`, `MediaStorageRepository`)
+  - `usecases/`: 핵심 비즈니스 로직만 분리 (D-Day 계산, 지난 경기 자동 종료, 전술보드 좌표 변환 등 — 단순 1줄 CRUD 위임 UseCase 남발 금지)
+- **`data/`**: `domain/repositories/`의 구현체 계층 (`FirestoreRemoteDataSource`, `LocalCacheDataSource`, `IcfRepositoryImpl`, `FirebaseMediaStorageRepository`).
+- **`features/<feature>/` (MVI Presentation)**:
+  - `data/` 및 Firebase SDK를 직접 import하지 않고 `domain/`(Repository/UseCase/Entity)과 `core/`만 참조합니다.
+  - 각 탭은 **단방향 MVI 패턴**(`flutter_bloc` + `MviBloc`)으로 구성합니다:
+    - `<feature>_state.dart`: 단일 불변 `UiState` (`Equatable`, `copyWith`)
+    - `<feature>_intent.dart`: `sealed class` 사용자 액션/시스템 이벤트
+    - `<feature>_effect.dart`: `sealed class` 일회성 사이드 이펙트 (스낵바, 다이얼로그, 탭 이동 등)
+    - `<feature>_bloc.dart`: `MviBloc<Intent, State, Effect>` (Intent → State / Effect 처리)
+    - `<feature>_page.dart`: 순수 선언형 UI (`BlocBuilder` + `MviEffectListener`)
 
 ```text
 lib/
-├── main.dart
+├── main.dart                  # DI 조립 (RepositoryProvider) 및 앱 진입점
 ├── firebase_options.dart
 ├── core/
-│   ├── theme/          # 라이트/다크 ThemeData, 컬러/타이포 토큰
-│   ├── layout/         # ResponsiveShell (사이드바 ↔ 하단탭)
-│   └── widgets/        # 공통 카드, 배지, 미디어 미리보기/라이트박스, 링크 입력 리스트
-├── models/             # roster, schedule, skill, rule, tactic, lineup, media_item
-├── services/           # firebase_service, storage_service, local_cache_service
+│   ├── mvi/                   # MviBloc<Intent, State, Effect>, MviEffectListener
+│   ├── theme/                 # 라이트/다크 ThemeData, IcfColors, ThemeController
+│   ├── layout/                # ResponsiveShell (사이드바 ↔ 하단탭), IcfTab
+│   └── widgets/               # IcfCard, IcfBadge, MediaPreviewGrid/라이트박스, LinkInputList
+├── domain/
+│   ├── entities/              # 6개 도메인 엔티티 + MediaItem + DefaultIcfData
+│   ├── repositories/          # IcfRepository, MediaStorageRepository (추상 인터페이스)
+│   └── usecases/              # 핵심 비즈니스 로직 (ComputeDashboardSummary 등)
+├── data/
+│   ├── datasources/           # FirestoreRemoteDataSource, LocalCacheDataSource
+│   └── repositories/          # IcfRepositoryImpl, FirebaseMediaStorageRepository
 └── features/
-    ├── dashboard/
+    ├── dashboard/             # MVI: state, intent, effect, bloc, page
     ├── schedule/
     ├── tactics/
     ├── skills/

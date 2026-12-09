@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:icf_app/models/models.dart';
-import 'package:icf_app/services/services.dart';
+import 'package:icf_app/data/data.dart';
+import 'package:icf_app/domain/domain.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -76,10 +76,7 @@ void main() {
               'name': 'local-only.jpg',
               'dataUrl': 'data:image/jpeg;base64,BBBB',
             },
-            {
-              'type': 'image',
-              'name': 'pending-bytes.jpg',
-            },
+            {'type': 'image', 'name': 'pending-bytes.jpg'},
           ],
         },
       ];
@@ -95,7 +92,7 @@ void main() {
       });
     });
 
-    test('models support legacy fields, null safety, and exact Firestore JSON', () {
+    test('domain entities support legacy fields, null safety, and exact Firestore JSON', () {
       final tactic = TacticItem.fromJson({
         'id': 't_1',
         'title': '2-3 존 브레이크',
@@ -129,10 +126,7 @@ void main() {
             'name': 'play.jpg',
             'dataUrl': 'data:image/png;base64,xxx',
           },
-          {
-            'type': 'image',
-            'name': 'unsaved.jpg',
-          },
+          {'type': 'image', 'name': 'unsaved.jpg'},
         ],
       });
 
@@ -175,22 +169,25 @@ void main() {
     });
   });
 
-  group('StorageService & image compression', () {
-    test('buildStorageImagePath matches legacy image/<ts>_<rand>.<ext> rule', () {
-      final path = buildStorageImagePath(
-        'photo.PNG',
-        now: DateTime.fromMillisecondsSinceEpoch(1700000000000),
-        randomSuffix: 42,
-      );
-      expect(path, 'image/1700000000000_42.png');
+  group('FirebaseMediaStorageRepository & image compression', () {
+    test(
+      'buildStorageImagePath matches legacy image/<ts>_<rand>.<ext> rule',
+      () {
+        final path = buildStorageImagePath(
+          'photo.PNG',
+          now: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+          randomSuffix: 42,
+        );
+        expect(path, 'image/1700000000000_42.png');
 
-      final fallback = buildStorageImagePath(
-        'noext',
-        now: DateTime.fromMillisecondsSinceEpoch(1700000000000),
-        randomSuffix: 7,
-      );
-      expect(fallback, 'image/1700000000000_7.jpg');
-    });
+        final fallback = buildStorageImagePath(
+          'noext',
+          now: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+          randomSuffix: 7,
+        );
+        expect(fallback, 'image/1700000000000_7.jpg');
+      },
+    );
 
     test('compressImageBytes resizes images larger than 1920px preserving aspect ratio', () {
       final large = img.Image(width: 2400, height: 1200);
@@ -203,90 +200,81 @@ void main() {
       expect(decoded!.width, 1920);
       expect(decoded.height, 960);
 
-      // Invalid bytes safely return original bytes without throwing.
       final invalid = Uint8List.fromList([1, 2, 3, 4]);
       expect(compressImageBytes(invalid), invalid);
     });
 
-    test('uploadMediaItems uploads pending bytes and preserves existing URLs', () async {
-      final uploadedPaths = <String>[];
-      final service = StorageService(
-        uploader: (path, bytes, contentType) async {
-          uploadedPaths.add(path);
-          expect(contentType, 'image/jpeg');
-          expect(bytes.isNotEmpty, isTrue);
-          return 'https://firebasestorage.googleapis.com/$path';
-        },
-      );
+    test(
+      'uploadMediaItems uploads pending bytes and preserves existing URLs',
+      () async {
+        final uploadedPaths = <String>[];
+        final repo = FirebaseMediaStorageRepository(
+          uploader: (path, bytes, contentType) async {
+            uploadedPaths.add(path);
+            expect(contentType, 'image/jpeg');
+            expect(bytes.isNotEmpty, isTrue);
+            return 'https://firebasestorage.googleapis.com/$path';
+          },
+        );
 
-      final samplePng = Uint8List.fromList(
-        img.encodePng(img.Image(width: 100, height: 80)),
-      );
+        final samplePng = Uint8List.fromList(
+          img.encodePng(img.Image(width: 100, height: 80)),
+        );
 
-      final result = await service.uploadMediaItems([
-        const MediaItem(
-          type: 'image',
-          url: 'https://example.com/existing.jpg',
-          name: 'existing.jpg',
-        ),
-        MediaItem(
-          type: 'image',
-          name: 'new_photo.png',
-          bytes: samplePng,
-        ),
-      ]);
+        final result = await repo.uploadMediaItems([
+          const MediaItem(
+            type: 'image',
+            url: 'https://example.com/existing.jpg',
+            name: 'existing.jpg',
+          ),
+          MediaItem(type: 'image', name: 'new_photo.png', bytes: samplePng),
+        ]);
 
-      expect(uploadedPaths.length, 1);
-      expect(uploadedPaths.single.startsWith('image/'), isTrue);
-      expect(result.length, 2);
-      expect(result[0].url, 'https://example.com/existing.jpg');
-      expect(result[1].hasRemoteUrl, isTrue);
-      expect(result[1].bytes, isNull);
-    });
+        expect(uploadedPaths.length, 1);
+        expect(uploadedPaths.single.startsWith('image/'), isTrue);
+        expect(result.length, 2);
+        expect(result[0].url, 'https://example.com/existing.jpg');
+        expect(result[1].hasRemoteUrl, isTrue);
+        expect(result[1].bytes, isNull);
+      },
+    );
   });
 
-  group('IcfDataStore offline-first & real-time sync', () {
+  group('IcfRepositoryImpl offline-first & real-time sync', () {
     test('loads local cache first, seeds missing remote docs, and reacts to snapshots', () async {
       final prefs = await SharedPreferences.getInstance();
-      final cache = LocalCacheService(prefs: prefs);
+      final cache = LocalCacheDataSource(prefs: prefs);
       await cache.writeItems(IcfDataKey.roster, [
-        {
-          'id': 'r_cached',
-          'name': '캐시선수',
-          'number': '7',
-          'position': 'PG',
-        },
+        {'id': 'r_cached', 'name': '캐시선수', 'number': '7', 'position': 'PG'},
       ]);
 
       final remote = _FakeRemoteDataSource();
       addTearDown(remote.close);
       remote.docs[IcfDataKey.roster] = [
-        {
-          'id': 'r_live',
-          'name': '실시간선수',
-          'number': '23',
-          'position': 'SF',
-        },
+        {'id': 'r_live', 'name': '실시간선수', 'number': '23', 'position': 'SF'},
       ];
 
-      final store = IcfDataStore(
-        cacheService: cache,
+      final repository = IcfRepositoryImpl(
+        cacheDataSource: cache,
         remoteDataSource: remote,
       );
-      addTearDown(store.dispose);
+      addTearDown(repository.dispose);
 
-      // Step 1: local cache loads synchronously/immediately
-      await store.loadCache();
-      expect(store.roster.single.name, '캐시선수');
+      await repository.loadCache();
+      expect(repository.currentSnapshot.roster.single.name, '캐시선수');
 
-      // Step 2: full initialize syncs remote & seeds missing docs
-      await store.initialize();
-      expect(store.isRemoteConnected, isTrue);
-      expect(store.roster.single.name, '실시간선수');
-      expect(store.skills.length, DefaultIcfData.skills.length);
-      expect(remote.docs[IcfDataKey.rules]?.length, DefaultIcfData.rules.length);
+      await repository.initialize();
+      expect(repository.currentSnapshot.isRemoteConnected, isTrue);
+      expect(repository.currentSnapshot.roster.single.name, '실시간선수');
+      expect(
+        repository.currentSnapshot.skills.length,
+        DefaultIcfData.skills.length,
+      );
+      expect(
+        remote.docs[IcfDataKey.rules]?.length,
+        DefaultIcfData.rules.length,
+      );
 
-      // Step 3: real-time snapshot updates store & cache
       remote.pushSnapshot(IcfDataKey.schedule, [
         {
           'id': 's_99',
@@ -299,31 +287,34 @@ void main() {
         },
       ]);
       await Future<void>.delayed(Duration.zero);
-      expect(store.schedule.single.opponent, '상대팀');
+      expect(repository.currentSnapshot.schedule.single.opponent, '상대팀');
       final cachedSchedule = await cache.readItems(IcfDataKey.schedule);
       expect(cachedSchedule?.single['opponent'], '상대팀');
     });
 
-    test('falls back cleanly to local cache when offline or remote fails', () async {
-      final prefs = await SharedPreferences.getInstance();
-      final cache = LocalCacheService(prefs: prefs);
-      await cache.writeItems(IcfDataKey.rules, [
-        {'id': 'u_local', 'title': '로컬 룰', 'desc': '오프라인 캐시 테스트'},
-      ]);
+    test(
+      'falls back cleanly to local cache when offline or remote fails',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final cache = LocalCacheDataSource(prefs: prefs);
+        await cache.writeItems(IcfDataKey.rules, [
+          {'id': 'u_local', 'title': '로컬 룰', 'desc': '오프라인 캐시 테스트'},
+        ]);
 
-      final failingRemote = _FakeRemoteDataSource(shouldThrowOnGet: true);
-      addTearDown(failingRemote.close);
+        final failingRemote = _FakeRemoteDataSource(shouldThrowOnGet: true);
+        addTearDown(failingRemote.close);
 
-      final store = IcfDataStore(
-        cacheService: cache,
-        remoteDataSource: failingRemote,
-      );
-      addTearDown(store.dispose);
+        final repository = IcfRepositoryImpl(
+          cacheDataSource: cache,
+          remoteDataSource: failingRemote,
+        );
+        addTearDown(repository.dispose);
 
-      await store.initialize();
-      expect(store.isInitialized, isTrue);
-      expect(store.isRemoteConnected, isFalse);
-      expect(store.rules.single.title, '로컬 룰');
-    });
+        await repository.initialize();
+        expect(repository.currentSnapshot.isInitialized, isTrue);
+        expect(repository.currentSnapshot.isRemoteConnected, isFalse);
+        expect(repository.currentSnapshot.rules.single.title, '로컬 룰');
+      },
+    );
   });
 }

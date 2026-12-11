@@ -110,6 +110,16 @@ flutter run -d android --dart-define-from-file=config/auth.json
 flutter build apk --release --dart-define-from-file=config/auth.json
 ```
 
+### 키 설정 전 화면만 확인하기 (개발용)
+
+`SKIP_AUTH=true`를 주면 로그인 게이트를 건너뛰고 바로 홈으로 진입합니다. 계정 카드·로그아웃은 표시되지 않습니다.
+**debug/profile 빌드에서만 동작**하며 release 빌드에서는 무시됩니다.
+
+```powershell
+flutter run -d chrome --dart-define=SKIP_AUTH=true
+flutter build apk --debug --dart-define=SKIP_AUTH=true
+```
+
 ## 8. 문제 해결
 
 | 증상 | 원인 / 조치 |

@@ -41,4 +41,7 @@ flutter build apk --release
 ```powershell
 # 로그인 키를 넣어 실행 (config/auth.example.json → config/auth.json 복사 후 값 입력)
 flutter run -d chrome --web-port 5000 --dart-define-from-file=config/auth.json
+
+# 키 설정 전 화면만 확인 (개발용, debug/profile 빌드에서만 동작)
+flutter run -d chrome --dart-define=SKIP_AUTH=true
 ```

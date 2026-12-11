@@ -37,6 +37,12 @@ class AuthConfig {
   static const defaultCallbackScheme = 'icfapp';
   static const defaultFunctionsRegion = 'asia-northeast3';
 
+  /// 개발용: `--dart-define=SKIP_AUTH=true`면 로그인 게이트를 건너뛰고 바로 홈으로 진입합니다.
+  ///
+  /// 소셜 로그인 키를 아직 설정하지 않았을 때 화면 확인용으로만 쓰며,
+  /// 릴리즈 빌드에서는 무시됩니다(`main.dart` 참고).
+  static const bool skipAuth = bool.fromEnvironment('SKIP_AUTH');
+
   /// 카카오 REST API 키 (OAuth `client_id`).
   final String kakaoRestApiKey;
 

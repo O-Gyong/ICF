@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icf_app/core/layout/nav_tab.dart';
 import 'package:icf_app/core/layout/responsive_shell.dart';
@@ -32,9 +33,14 @@ Future<void> main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     remoteDataSource = FirestoreRemoteDataSource();
-    authRepository = FirebaseAuthRepository(
-      config: AuthConfig.fromEnvironment(),
-    );
+    if (AuthConfig.skipAuth && !kReleaseMode) {
+      // 개발용: 소셜 로그인 키 설정 전 화면 확인을 위해 로그인 게이트를 건너뜁니다.
+      debugPrint('SKIP_AUTH=true — 로그인 게이트를 건너뛰고 홈으로 진입합니다.');
+    } else {
+      authRepository = FirebaseAuthRepository(
+        config: AuthConfig.fromEnvironment(),
+      );
+    }
   } catch (e) {
     debugPrint('Firebase 초기화 실패 — 로컬 캐시 모드로 동작합니다: $e');
   }

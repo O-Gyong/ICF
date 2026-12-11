@@ -8,6 +8,7 @@ import 'package:icf_app/core/theme/app_theme.dart';
 import 'package:icf_app/core/theme/theme_controller.dart';
 import 'package:icf_app/data/data.dart';
 import 'package:icf_app/domain/domain.dart';
+import 'package:icf_app/features/auth/auth.dart';
 import 'package:icf_app/features/dashboard/dashboard.dart';
 import 'package:icf_app/features/more/more.dart';
 import 'package:icf_app/features/roster/roster.dart';
@@ -25,11 +26,15 @@ Future<void> main() async {
   await themeController.load();
 
   IcfRemoteDataSource? remoteDataSource;
+  AuthRepository? authRepository;
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
     remoteDataSource = FirestoreRemoteDataSource();
+    authRepository = FirebaseAuthRepository(
+      config: AuthConfig.fromEnvironment(),
+    );
   } catch (e) {
     debugPrint('Firebase 초기화 실패 — 로컬 캐시 모드로 동작합니다: $e');
   }
@@ -45,6 +50,7 @@ Future<void> main() async {
       themeController: themeController,
       repository: repository,
       mediaStorageRepository: mediaStorageRepository,
+      authRepository: authRepository,
     ),
   );
 }
@@ -55,12 +61,16 @@ class IcfApp extends StatefulWidget {
     this.themeController,
     this.repository,
     this.mediaStorageRepository,
+    this.authRepository,
     this.today,
   });
 
   final ThemeController? themeController;
   final IcfRepository? repository;
   final MediaStorageRepository? mediaStorageRepository;
+
+  /// 소셜 로그인 Repository. `null`이면(Firebase 초기화 실패·테스트) 로그인 게이트 없이 동작합니다.
+  final AuthRepository? authRepository;
   final DateTime? today;
 
   @override
@@ -73,6 +83,7 @@ class _IcfAppState extends State<IcfApp> {
   late final IcfRepository _repository;
   late final bool _ownsRepository;
   late final MediaStorageRepository _mediaStorageRepository;
+  AuthBloc? _authBloc;
 
   IcfTab _currentTab = IcfTab.dashboard;
   String? _selectedTacticId;
@@ -86,6 +97,11 @@ class _IcfAppState extends State<IcfApp> {
     _repository = widget.repository ?? IcfRepositoryImpl();
     _mediaStorageRepository =
         widget.mediaStorageRepository ?? FirebaseMediaStorageRepository();
+    final authRepository = widget.authRepository;
+    if (authRepository != null) {
+      _authBloc = AuthBloc(repository: authRepository)
+        ..dispatch(const AuthStarted());
+    }
   }
 
   @override
@@ -96,6 +112,7 @@ class _IcfAppState extends State<IcfApp> {
     if (_ownsRepository) {
       unawaited(_repository.dispose());
     }
+    unawaited(_authBloc?.close());
     super.dispose();
   }
 
@@ -118,6 +135,22 @@ class _IcfAppState extends State<IcfApp> {
 
   @override
   Widget build(BuildContext context) {
+    final authBloc = _authBloc;
+    final app = _buildApp(hasAuth: authBloc != null);
+    if (authBloc == null) return app;
+    return BlocProvider<AuthBloc>.value(
+      value: authBloc,
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (prev, next) =>
+            prev.status != next.status && next.status == AuthStatus.signedOut,
+        // 로그아웃 후 다른 계정으로 로그인하면 홈(대시보드)부터 시작하도록 탭 상태를 초기화합니다.
+        listener: (_, _) => _selectTab(IcfTab.dashboard),
+        child: app,
+      ),
+    );
+  }
+
+  Widget _buildApp({required bool hasAuth}) {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<IcfRepository>.value(value: _repository),
@@ -134,21 +167,28 @@ class _IcfAppState extends State<IcfApp> {
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: _themeController.themeMode,
-            home: ResponsiveShell(
-              currentTab: _currentTab,
-              onTabSelected: _selectTab,
-              isDark: _themeController.isDark,
-              onToggleTheme: _themeController.toggle,
-              today: widget.today,
-              child: _buildActiveTab(),
-            ),
+            home: hasAuth
+                ? AuthGate(child: _buildShell(hasAuth))
+                : _buildShell(hasAuth),
           );
         },
       ),
     );
   }
 
-  Widget _buildActiveTab() {
+  Widget _buildShell(bool hasAuth) {
+    return ResponsiveShell(
+      currentTab: _currentTab,
+      onTabSelected: _selectTab,
+      isDark: _themeController.isDark,
+      onToggleTheme: _themeController.toggle,
+      today: widget.today,
+      sidebarFooter: hasAuth ? const AccountSidebarFooter() : null,
+      child: _buildActiveTab(hasAuth),
+    );
+  }
+
+  Widget _buildActiveTab(bool hasAuth) {
     return switch (_currentTab) {
       IcfTab.dashboard => DashboardPage(
         onSelectTab: _selectTab,
@@ -164,6 +204,7 @@ class _IcfAppState extends State<IcfApp> {
         onSelectTab: _selectTab,
         isDark: _themeController.isDark,
         onToggleTheme: _themeController.toggle,
+        accountSection: hasAuth ? const AccountMenuCard() : null,
       ),
     };
   }

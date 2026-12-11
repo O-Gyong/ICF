@@ -32,3 +32,13 @@ flutter run -d chrome
 flutter run -d android
 flutter build apk --release
 ```
+
+## 소셜 로그인 (구글 · 카카오 · 네이버)
+
+카카오·네이버는 Cloud Functions(`functions/`)가 발급하는 Firebase Custom Token으로 로그인합니다.
+콘솔 설정, 키 입력, 함수 배포 절차는 [docs/social-login-setup.md](docs/social-login-setup.md)를 참고하세요.
+
+```powershell
+# 로그인 키를 넣어 실행 (config/auth.example.json → config/auth.json 복사 후 값 입력)
+flutter run -d chrome --web-port 5000 --dart-define-from-file=config/auth.json
+```

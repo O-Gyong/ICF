@@ -18,11 +18,15 @@ class MorePage extends StatelessWidget {
     required this.onSelectTab,
     required this.isDark,
     required this.onToggleTheme,
+    this.accountSection,
   });
 
   final ValueChanged<IcfTab> onSelectTab;
   final bool isDark;
   final VoidCallback onToggleTheme;
+
+  /// 상단 '계정' 섹션 위젯 (로그인 사용 시 주입). `null`이면 섹션을 숨깁니다.
+  final Widget? accountSection;
 
   @override
   Widget build(BuildContext context) {
@@ -37,17 +41,26 @@ class MorePage extends StatelessWidget {
               onSelectTab(tab);
           }
         },
-        child: _MoreView(isDark: isDark, onToggleTheme: onToggleTheme),
+        child: _MoreView(
+          isDark: isDark,
+          onToggleTheme: onToggleTheme,
+          accountSection: accountSection,
+        ),
       ),
     );
   }
 }
 
 class _MoreView extends StatelessWidget {
-  const _MoreView({required this.isDark, required this.onToggleTheme});
+  const _MoreView({
+    required this.isDark,
+    required this.onToggleTheme,
+    this.accountSection,
+  });
 
   final bool isDark;
   final VoidCallback onToggleTheme;
+  final Widget? accountSection;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +79,12 @@ class _MoreView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (accountSection != null) ...[
+                    _SectionLabel(title: '계정'),
+                    const SizedBox(height: 10),
+                    accountSection!,
+                    const SizedBox(height: 24),
+                  ],
                   _SectionLabel(title: '훈련 & 규정'),
                   const SizedBox(height: 10),
                   IcfCard(
